@@ -138,6 +138,8 @@ export interface Guest {
   skip_comic: boolean;
   /** invited to the resepsi only: the invitation leaves the akad out */
   skip_akad: boolean;
+  /** rupiah the guest has given */
+  contribution: number;
   sent_at: string | null;
   opened_at: string | null;
   created_at: string;

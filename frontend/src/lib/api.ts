@@ -275,6 +275,7 @@ export type GuestInput = {
   mode?: GuestMode;
   skip_comic?: boolean;
   skip_akad?: boolean;
+  contribution?: number;
 };
 
 export async function adminListGuests(

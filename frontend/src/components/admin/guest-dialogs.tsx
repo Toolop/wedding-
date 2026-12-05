@@ -117,7 +117,7 @@ export function GuestFormDialog({
   categories: string[];
   onSaved: () => void;
 }) {
-  const empty: GuestInput = { name: "", phone: "", category: "", mode: "", skip_comic: false, skip_akad: false };
+  const empty: GuestInput = { name: "", phone: "", category: "", mode: "", skip_comic: false, skip_akad: false, contribution: 0 };
   const [draft, setDraft] = useState<GuestInput>(empty);
   const [saving, setSaving] = useState(false);
   const [lastOpen, setLastOpen] = useState(false);
@@ -134,6 +134,7 @@ export function GuestFormDialog({
               mode: guest.mode ?? "",
               skip_comic: guest.skip_comic ?? false,
               skip_akad: guest.skip_akad ?? false,
+              contribution: guest.contribution ?? 0,
             }
           : empty
       );
@@ -215,6 +216,17 @@ export function GuestFormDialog({
                 <option key={c} value={c} />
               ))}
             </datalist>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="guest-contribution">Tanda kasih (Rp)</Label>
+            <Input
+              id="guest-contribution"
+              inputMode="numeric"
+              placeholder="0"
+              value={draft.contribution ? new Intl.NumberFormat("id-ID").format(draft.contribution) : ""}
+              onChange={(e) => setDraft({ ...draft, contribution: Number(e.target.value.replace(/\D/g, "")) || 0 })}
+            />
+            <p className="text-xs text-muted-foreground">Catat jumlah yang sudah diberikan tamu. Hanya terlihat di admin.</p>
           </div>
           <GuestOpeningFields
             mode={draft.mode ?? ""}

@@ -161,6 +161,8 @@ type guestInput struct {
 	Mode      string `json:"mode"`
 	SkipComic bool   `json:"skip_comic"`
 	SkipAkad  bool   `json:"skip_akad"`
+	// rupiah the guest gave; admin-only
+	Contribution int64 `json:"contribution"`
 }
 
 // guestModes are the invitation layouts a guest can be given; "" is the default
@@ -183,7 +185,10 @@ func (in guestInput) clean() (models.Guest, error) {
 	if !guestModes[mode] {
 		return models.Guest{}, errors.New("tampilan harus dashboard atau scroll")
 	}
-	return models.Guest{Name: name, Phone: phone, Category: category, Mode: mode, SkipComic: in.SkipComic, SkipAkad: in.SkipAkad}, nil
+	if in.Contribution < 0 || in.Contribution > 1_000_000_000_000 {
+		return models.Guest{}, errors.New("jumlah tanda kasih tidak valid")
+	}
+	return models.Guest{Name: name, Phone: phone, Category: category, Mode: mode, SkipComic: in.SkipComic, SkipAkad: in.SkipAkad, Contribution: in.Contribution}, nil
 }
 
 // createWithCode gives the guest a fresh link code; a clash is vanishingly
@@ -347,20 +352,21 @@ func (h *GuestHandler) Update(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name      *string `json:"name"`
-		Phone     *string `json:"phone"`
-		Category  *string `json:"category"`
-		Mode      *string `json:"mode"`
-		SkipComic *bool   `json:"skip_comic"`
-		SkipAkad  *bool   `json:"skip_akad"`
-		Sent      *bool   `json:"sent"`
+		Name         *string `json:"name"`
+		Phone        *string `json:"phone"`
+		Category     *string `json:"category"`
+		Mode         *string `json:"mode"`
+		SkipComic    *bool   `json:"skip_comic"`
+		SkipAkad     *bool   `json:"skip_akad"`
+		Contribution *int64  `json:"contribution"`
+		Sent         *bool   `json:"sent"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.Error(c, 400, "invalid request body")
 		return
 	}
 
-	in := guestInput{Name: g.Name, Phone: g.Phone, Category: g.Category, Mode: g.Mode, SkipComic: g.SkipComic, SkipAkad: g.SkipAkad}
+	in := guestInput{Name: g.Name, Phone: g.Phone, Category: g.Category, Mode: g.Mode, SkipComic: g.SkipComic, SkipAkad: g.SkipAkad, Contribution: g.Contribution}
 	if req.Name != nil {
 		in.Name = *req.Name
 	}
@@ -376,6 +382,9 @@ func (h *GuestHandler) Update(c *gin.Context) {
 	if req.SkipComic != nil {
 		in.SkipComic = *req.SkipComic
 	}
+	if req.Contribution != nil {
+		in.Contribution = *req.Contribution
+	}
 	if req.SkipAkad != nil {
 		in.SkipAkad = *req.SkipAkad
 	}
@@ -386,7 +395,7 @@ func (h *GuestHandler) Update(c *gin.Context) {
 	}
 	updates := map[string]interface{}{
 		"name": cleaned.Name, "phone": cleaned.Phone, "category": cleaned.Category,
-		"mode": cleaned.Mode, "skip_comic": cleaned.SkipComic, "skip_akad": cleaned.SkipAkad,
+		"mode": cleaned.Mode, "skip_comic": cleaned.SkipComic, "skip_akad": cleaned.SkipAkad, "contribution": cleaned.Contribution,
 	}
 	if req.Sent != nil {
 		if *req.Sent {

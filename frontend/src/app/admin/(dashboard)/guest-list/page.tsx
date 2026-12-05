@@ -153,6 +153,9 @@ const copy = (text: string, what: string) =>
     () => toast.error("Gagal menyalin")
   );
 
+const rupiah = (n: number) =>
+  new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+
 export default function GuestListPage() {
   const { settings } = useAdminData();
   const { draft, set, dirty, saving, save, reset } = useSettingsDraft(TEMPLATE_KEYS);
@@ -349,6 +352,9 @@ export default function GuestListPage() {
     }
   };
 
+  const contributionTotal = (guests ?? []).reduce((n, g) => n + (g.contribution || 0), 0);
+  const contributors = (guests ?? []).filter((g) => g.contribution > 0).length;
+
   const STAT_CARDS = [
     {
       label: "Total tamu",
@@ -358,6 +364,11 @@ export default function GuestListPage() {
     { label: "Sudah dikirim", value: stats.sent, note: `${stats.total - stats.sent} belum dikirim` },
     { label: "Sudah dibuka", value: stats.opened, note: "Membuka link undangannya" },
     { label: "Sudah RSVP", value: stats.rsvp, note: `${stats.coming} orang akan hadir` },
+    {
+      label: "Total tanda kasih",
+      value: rupiah(contributionTotal),
+      note: `${contributors} tamu memberi tanda kasih`,
+    },
   ];
 
   const preview = guests?.[0] ?? { name: "Budi Santoso", code: "contoh7k2m9qx4pa" };
@@ -387,7 +398,7 @@ export default function GuestListPage() {
         </Button>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {STAT_CARDS.map((s) => (
           <Card key={s.label} className="gap-1 py-4">
             <CardHeader className="px-4">
@@ -574,6 +585,7 @@ export default function GuestListPage() {
                 <TableHead>WhatsApp</TableHead>
                 <TableHead>Undangan</TableHead>
                 <TableHead>RSVP</TableHead>
+                <TableHead className="text-right">Tanda Kasih</TableHead>
                 <TableHead className="w-24 pr-4">
                   <span className="sr-only">Aksi</span>
                 </TableHead>
@@ -583,14 +595,14 @@ export default function GuestListPage() {
               {guests === null ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={6} className="px-4">
+                    <TableCell colSpan={7} className="px-4">
                       <Skeleton className="h-6 w-full" />
                     </TableCell>
                   </TableRow>
                 ))
               ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-14 text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="py-14 text-center text-muted-foreground">
                     <Users className="mx-auto mb-2 size-8" />
                     {guests.length === 0 ? (
                       <>
@@ -663,6 +675,23 @@ export default function GuestListPage() {
                               </span>
                             )}
                           </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {g.contribution > 0 ? (
+                          <button
+                            type="button"
+                            className="font-medium hover:underline"
+                            title="Ubah tanda kasih"
+                            onClick={() => {
+                              setEditing(g);
+                              setFormOpen(true);
+                            }}
+                          >
+                            {rupiah(g.contribution)}
+                          </button>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
